@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VindexOS – Sistema de Consultas Médicas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f2540;--blue:#1e3a5f;--mid:#2d6aad;--accent:#3d9be9;
+  --light:#e8f2fc;--white:#ffffff;--gray:#f4f7fb;--border:#d0dcea;
+  --text:#1a2535;--muted:#6b7a8d;--success:#1a8754;--danger:#c0392b;
+  --warning:#d68910;--sidebar-w:240px;--radius:12px;
+  --shadow:0 4px 24px rgba(15,37,64,.12);--shadow-sm:0 2px 8px rgba(15,37,64,.08)
+}
+body{font-family:'DM Sans',sans-serif;background:var(--gray);color:var(--text);min-height:100vh}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex}
+#loginScreen,#cadastroScreen{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 50%,#1a4d7a 100%);
+  justify-content:center;align-items:center;position:relative;overflow:hidden
+}
+#loginScreen::before,#cadastroScreen::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:rgba(255,255,255,.03);top:-200px;right:-200px}
+.auth-card{background:var(--white);border-radius:20px;padding:48px 40px;width:420px;box-shadow:0 32px 80px rgba(0,0,0,.3);position:relative;z-index:1;animation:slideUp .4s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.auth-logo{text-align:center;margin-bottom:32px}
+.auth-logo img{height:72px;margin:0 auto 12px;display:block}
+.auth-logo h1{font-family:'Playfair Display',serif;font-size:28px;color:var(--navy)}
+.auth-logo p{font-size:12px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.input-wrap{position:relative}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);background:var(--white);transition:border-color .2s,box-shadow .2s;outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,155,233,.15)}
+.toggle-senha{position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--muted);font-size:18px;user-select:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,var(--mid),var(--accent));color:var(--white);width:100%;padding:14px;box-shadow:0 4px 16px rgba(45,106,173,.4)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(45,106,173,.5)}
+.btn-secondary{background:var(--light);color:var(--blue);border:2px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn-danger{background:#fde8e8;color:var(--danger);border:2px solid #f5c6c6}
+.btn-danger:hover{background:#f5c6c6}
+.btn-success{background:#d4edda;color:var(--success);border:2px solid #b8ddc8}
+.btn-success:hover{background:#b8ddc8}
+.btn-warning{background:#fef3cd;color:var(--warning);border:2px solid #fde8a0}
+.btn-warning:hover{background:#fde8a0}
+.btn-sm{padding:7px 14px;font-size:13px;border-radius:8px}
+.link-btn{background:none;border:none;color:var(--accent);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;text-align:center;display:block;width:100%;margin-top:16px;padding:8px;border-radius:8px;transition:background .2s}
+.link-btn:hover{background:var(--light)}
+#dashboardScreen{flex-direction:row}
+.sidebar{width:var(--sidebar-w);background:var(--navy);min-height:100vh;display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
+.sidebar-logo{padding:24px 20px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:12px}
+.sidebar-logo img{height:36px}
+.sidebar-logo-text h2{font-family:'Playfair Display',serif;color:var(--white);font-size:16px}
+.sidebar-logo-text p{color:rgba(255,255,255,.4);font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.sidebar-user{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-user-name{color:var(--white);font-size:14px;font-weight:600}
+.sidebar-user-role{color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.sidebar-nav{flex:1;padding:12px 0;overflow-y:auto}
+.nav-section-title{padding:8px 20px 4px;color:rgba(255,255,255,.3);font-size:10px;letter-spacing:2px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 20px;color:rgba(255,255,255,.7);cursor:pointer;transition:all .2s;border-left:3px solid transparent;font-size:14px;font-weight:500;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.06);color:var(--white)}
+.nav-item.active{background:rgba(61,155,233,.15);color:var(--accent);border-left-color:var(--accent)}
+.nav-item .icon{font-size:16px;width:20px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.08)}
+.btn-logout{width:100%;padding:10px;background:rgba(192,57,43,.2);border:1px solid rgba(192,57,43,.3);color:#ff8a80;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-logout:hover{background:rgba(192,57,43,.35)}
+.main-content{margin-left:var(--sidebar-w);flex:1;padding:32px;min-height:100vh;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+.page-header{margin-bottom:28px}
+.page-header h2{font-family:'Playfair Display',serif;font-size:28px;color:var(--navy)}
+.page-header p{color:var(--muted);font-size:14px;margin-top:4px}
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow-sm);border:1px solid var(--border)}
+.card-body{padding:24px}
+.card-header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:16px;font-weight:600;color:var(--navy)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-agendado{background:#dbeafe;color:#1d4ed8}
+.badge-atendimento{background:#fef3cd;color:#92400e}
+.badge-finalizado{background:#d1fae5;color:#065f46}
+.badge-ausente{background:#fee2e2;color:#991b1b}
+.badge-cancelado{background:#f3f4f6;color:#4b5563}
+.badge-paciente{background:#ede9fe;color:#5b21b6}
+.badge-medico{background:#dbeafe;color:#1e40af}
+.badge-recepcionista{background:#fce7f3;color:#9d174d}
+.badge-admin{background:#fef3cd;color:#92400e}
+.cal-header{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.cal-header select{padding:10px 16px;border:2px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);outline:none;cursor:pointer}
+.cal-header select:focus{border-color:var(--accent)}
+.days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px}
+.day-name{text-align:center;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:6px 0;letter-spacing:1px}
+.day-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;border:2px solid transparent;user-select:none}
+.day-cell.empty{cursor:default}
+.day-cell.off{background:#f1f3f5;color:#adb5bd;cursor:not-allowed}
+.day-cell.available{background:var(--light);color:var(--blue);border-color:var(--border)}
+.day-cell.available:hover{background:var(--accent);color:var(--white);border-color:var(--accent)}
+.day-cell.selected{background:var(--blue);color:var(--white);border-color:var(--navy)}
+.day-cell.today{border-color:#c9a84c}
+.horarios-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.horario-slot{padding:14px 10px;border-radius:10px;text-align:center;border:2px solid var(--border);background:var(--white);cursor:pointer;transition:all .2s}
+.horario-slot.livre:hover{background:var(--accent);color:var(--white);border-color:var(--accent);transform:translateY(-2px)}
+.horario-slot.ocupado{background:#fee2e2;border-color:#fca5a5;color:#991b1b;cursor:not-allowed}
+.horario-slot .hora{font-size:18px;font-weight:700}
+.horario-slot .turno{font-size:11px;color:var(--muted);margin-top:2px}
+.horario-slot.ocupado .turno{color:#991b1b}
+table{width:100%;border-collapse:collapse}
+th{background:var(--navy);color:var(--white);padding:12px 16px;text-align:left;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+th:first-child{border-radius:10px 0 0 0}
+th:last-child{border-radius:0 10px 0 0}
+td{padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--gray)}
+tr:nth-child(even) td{background:rgba(232,242,252,.4)}
+#toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+.toast{padding:14px 20px;border-radius:12px;font-size:14px;font-weight:600;color:var(--white);box-shadow:0 8px 24px rgba(0,0,0,.2);animation:toastIn .3s ease;max-width:360px;display:flex;align-items:center;gap:10px}
+@keyframes toastIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+.toast.success{background:linear-gradient(135deg,#1a8754,#27ae60)}
+.toast.error{background:linear-gradient(135deg,#c0392b,#e74c3c)}
+.toast.info{background:linear-gradient(135deg,var(--mid),var(--accent))}
+.toast.warning{background:linear-gradient(135deg,#d68910,#f39c12)}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,37,64,.6);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;animation:fadeOverlay .2s ease}
+@keyframes fadeOverlay{from{opacity:0}to{opacity:1}}
+.modal{background:var(--white);border-radius:20px;width:90%;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.3);animation:slideUp .3s ease}
+.modal-header{padding:24px 28px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-family:'Playfair Display',serif;font-size:20px;color:var(--navy)}
+.modal-close{background:var(--gray);border:none;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .2s}
+.modal-close:hover{background:var(--border)}
+.modal-body{padding:24px 28px}
+.modal-footer{padding:16px 28px 24px;display:flex;gap:12px;justify-content:flex-end}
+.week-days{display:flex;gap:8px;flex-wrap:wrap}
+.weekday-btn{padding:10px 14px;border-radius:8px;border:2px solid var(--border);background:var(--white);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;color:var(--muted)}
+.weekday-btn.active{background:var(--blue);border-color:var(--blue);color:var(--white)}
+.consulta-item{display:flex;align-items:center;gap:16px;padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--white);margin-bottom:10px;transition:box-shadow .2s}
+.consulta-item:hover{box-shadow:var(--shadow-sm)}
+.consulta-hora{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--navy);min-width:60px}
+.consulta-info{flex:1}
+.consulta-info h4{font-size:15px;font-weight:600;color:var(--text)}
+.consulta-info p{font-size:13px;color:var(--muted);margin-top:2px}
+.consulta-actions{display:flex;gap:8px;flex-wrap:wrap}
+.stat-card{background:var(--white);border-radius:var(--radius);padding:20px 24px;border:1px solid var(--border);box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:16px}
+.stat-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.stat-icon.blue{background:#dbeafe}
+.stat-icon.green{background:#d1fae5}
+.stat-icon.yellow{background:#fef3cd}
+.stat-icon.red{background:#fee2e2}
+.stat-value{font-size:28px;font-weight:700;color:var(--navy)}
+.stat-label{font-size:13px;color:var(--muted);margin-top:2px}
+.divider{height:1px;background:var(--border);margin:20px 0}
+.text-muted{color:var(--muted);font-size:13px}
+.mt-8{margin-top:8px}.mt-16{margin-top:16px}.mt-24{margin-top:24px}
+.mb-16{margin-bottom:16px}.mb-24{margin-bottom:24px}
+.flex{display:flex}.gap-8{gap:8px}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state .icon{font-size:48px;margin-bottom:16px}
+.empty-state h3{font-size:18px;color:var(--navy);margin-bottom:8px}
+textarea{resize:vertical;min-height:80px}
+.obs-box{background:var(--gray);border-radius:8px;padding:12px;font-size:13px;color:var(--text);border:1px solid var(--border);white-space:pre-wrap;margin-top:8px}
+.doc-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:var(--light);border-radius:8px;font-size:13px;color:var(--mid);font-weight:600;cursor:pointer;border:1px solid var(--border);margin-top:6px;text-decoration:none;transition:background .2s}
+.doc-link:hover{background:var(--border)}
+.loading{text-align:center;padding:40px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="screen active">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img src="https://i.ibb.co/tTGvXsZX/logo-removebg-preview.png" alt="VindexOS" onerror="this.style.display='none'">
+      <h1>VindexOS</h1>
+      <p>Segurança e Autoridade em Cada Consulta</p>
+    </div>
+    <div class="form-group">
+      <label>Usuário</label>
+      <input type="text" id="inp-user" placeholder="Digite seu usuário">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <div class="input-wrap">
+        <input type="password" id="inp-pass" placeholder="Digite sua senha">
+        <span class="toggle-senha" onclick="togglePass('inp-pass',this)">👁️</span>
+      </div>
+    </div>
+    <button class="btn btn-primary mt-8" onclick="login()">Entrar no Sistema</button>
+    <button class="link-btn" onclick="go('cadastroScreen')">Não tem conta? Criar conta de paciente</button>
+  </div>
+</div>
+
+<!-- CADASTRO -->
+<div id="cadastroScreen" class="screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img src="https://i.ibb.co/tTGvXsZX/logo-removebg-preview.png" alt="VindexOS" onerror="this.style.display='none'">
+      <h1>Criar Conta</h1>
+      <p>Cadastro de Paciente</p>
+    </div>
+    <div class="form-group"><label>Nome Completo</label><input type="text" id="cad-nome" placeholder="Seu nome completo"></div>
+    <div class="form-group"><label>CPF (11 dígitos)</label><input type="text" id="cad-cpf" placeholder="00000000000" maxlength="11"></div>
+    <div class="form-group"><label>Usuário</label><input type="text" id="cad-user" placeholder="Escolha um nome de usuário"></div>
+    <div class="form-group"><label>Senha</label>
+      <div class="input-wrap">
+        <input type="password" id="cad-pass" placeholder="Crie uma senha">
+        <span class="toggle-senha" onclick="togglePass('cad-pass',this)">👁️</span>
+      </div>
+    </div>
+    <div class="form-group"><label>Confirmar Senha</label>
+      <div class="input-wrap">
+        <input type="password" id="cad-pass2" placeholder="Confirme a senha">
+        <span class="toggle-senha" onclick="togglePass('cad-pass2',this)">👁️</span>
+      </div>
+    </div>
+    <button class="btn btn-primary mt-8" onclick="cadastrar()">Criar Conta</button>
+    <button class="link-btn" onclick="go('loginScreen')">← Voltar para o login</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardScreen" class="screen">
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <img src="https://i.ibb.co/tTGvXsZX/logo-removebg-preview.png" alt="VindexOS" onerror="this.style.display='none'">
+      <div class="sidebar-logo-text"><h2>VindexOS</h2><p>Saúde Digital</p></div>
+    </div>
+    <div class="sidebar-user">
+      <div class="sidebar-user-name" id="sb-name">—</div>
+      <div class="sidebar-user-role" id="sb-role">—</div>
+    </div>
+    <div class="sidebar-nav" id="sidebar-nav"></div>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">⏻ Sair do Sistema</button>
+    </div>
+  </nav>
+  <main class="main-content" id="main-content"></main>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" class="modal-overlay" style="display:none" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">Modal</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<script>
+const API = 'api';
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIAS_SEMANA = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const HORARIOS = ['08:00','09:00','10:00','11:00','14:00','15:00','16:00','17:00'];
+const TURNO = h => parseInt(h) < 12 ? 'Manhã' : 'Tarde';
+let CU = null;
+let agState = { mes: new Date().getMonth(), ano: new Date().getFullYear(), dia: null, medicoId: null, medicoNome: null, especialidade: null, pacienteId: null, pacienteNome: null, pacienteCPF: null };
+
+// ===== UTILS =====
+function $(id){ return document.getElementById(id); }
+function go(s){ document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active')); $(s).classList.add('active'); }
+function togglePass(id,el){ const i=$(id); i.type=i.type==='password'?'text':'password'; el.textContent=i.type==='password'?'👁️':'🙈'; }
+function cpfValido(c){ return /^\d{11}$/.test(c); }
+function hoje(){ const d=new Date(); return {dia:d.getDate(),mes:d.getMonth(),ano:d.getFullYear()}; }
+function dataStr(d,m,a){ return `${a}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+function roleBadge(r){ const m={paciente:'badge-paciente',medico:'badge-medico',recepcionista:'badge-recepcionista',admin:'badge-admin'}; const l={paciente:'Paciente',medico:'Médico',recepcionista:'Recepcionista',admin:'Admin'}; return `<span class="badge ${m[r]||''}">${l[r]||r}</span>`; }
+function statusBadge(s){ const m={'Agendado':'badge-agendado','Em Atendimento':'badge-atendimento','Finalizado':'badge-finalizado','Ausente':'badge-ausente','Cancelado':'badge-cancelado'}; return `<span class="badge ${m[s]||''}">${s}</span>`; }
+
+// ===== TOAST =====
+function toast(msg,type='info'){
+  const icons={success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'};
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`<span>${icons[type]}</span> ${msg}`;
+  $('toast-container').appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+
+// ===== MODAL =====
+function openModal(title,body,footer=''){
+  $('modal-title').textContent=title;
+  $('modal-body').innerHTML=body;
+  $('modal-footer').innerHTML=footer;
+  $('modal-overlay').style.display='flex';
+}
+function closeModal(){ $('modal-overlay').style.display='none'; }
+function closeModalOutside(e){ if(e.target===$('modal-overlay')) closeModal(); }
+
+// ===== API =====
+async function api(endpoint, method='GET', body=null){
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if(body) opts.body = JSON.stringify(body);
+  const res = await fetch(`${API}/${endpoint}`, opts);
+  return res.json();
+}
+
+// ===== AUTH =====
+async function login(){
+  const username=$('inp-user').value.trim();
+  const senha=$('inp-pass').value;
+  if(!username||!senha){ toast('Preencha usuário e senha.','error'); return; }
+  try{
+    const r = await api('auth.php?action=login','POST',{username,senha});
+    if(r.erro){ toast(r.erro,'error'); return; }
+    CU = r.usuario;
+    $('inp-user').value=''; $('inp-pass').value='';
+    initDashboard();
+  } catch(e){ toast('Erro de conexão com o servidor.','error'); }
+}
+
+async function cadastrar(){
+  const nome=$('cad-nome').value.trim();
+  const cpf=$('cad-cpf').value.trim();
+  const username=$('cad-user').value.trim();
+  const senha=$('cad-pass').value;
+  const senha2=$('cad-pass2').value;
+  if(!nome||!cpf||!username||!senha){ toast('Preencha todos os campos.','error'); return; }
+  if(!cpfValido(cpf)){ toast('CPF deve ter 11 dígitos numéricos.','error'); return; }
+  if(senha!==senha2){ toast('As senhas não coincidem.','error'); return; }
+  try{
+    const r = await api('auth.php?action=cadastrar','POST',{nome,cpf,username,senha});
+    if(r.erro){ toast(r.erro,'error'); return; }
+    toast('Conta criada com sucesso!','success');
+    go('loginScreen');
+  } catch(e){ toast('Erro de conexão.','error'); }
+}
+
+function logout(){ CU=null; go('loginScreen'); }
+
+// ===== DASHBOARD =====
+function initDashboard(){
+  go('dashboardScreen');
+  $('sb-name').textContent=CU.nome;
+  const roles={admin:'Administrador',medico:'Médico',recepcionista:'Recepcionista',paciente:'Paciente'};
+  $('sb-role').textContent=roles[CU.perfil]||CU.perfil;
+  renderSidebar();
+  renderHome();
+}
+
+function renderSidebar(){
+  const menus=getMenus();
+  $('sidebar-nav').innerHTML=menus.map(s=>`
+    <div class="nav-section-title">${s.title}</div>
+    ${s.items.map(i=>`<div class="nav-item" onclick="${i.fn}()" id="nav-${i.id}"><span class="icon">${i.icon}</span>${i.label}</div>`).join('')}
+  `).join('');
+}
+
+function getMenus(){
+  const base=[{title:'Principal',items:[{id:'home',icon:'🏠',label:'Início',fn:'renderHome'}]}];
+  if(CU.perfil==='paciente') base.push({title:'Consultas',items:[
+    {id:'agendar',icon:'📅',label:'Agendar Consulta',fn:'pAgenda'},
+    {id:'historico',icon:'📋',label:'Meu Histórico',fn:'pHistorico'},
+  ]});
+  if(CU.perfil==='recepcionista') base.push({title:'Atendimento',items:[
+    {id:'cad-pac',icon:'👤',label:'Cadastrar Paciente',fn:'rCadPaciente'},
+    {id:'buscar',icon:'🔍',label:'Buscar Paciente',fn:'rBuscar'},
+    {id:'agenda-r',icon:'📅',label:'Agendar Consulta',fn:'pAgendaRec'},
+  ]});
+  if(CU.perfil==='medico') base.push({title:'Agenda',items:[
+    {id:'consultas-dia',icon:'📋',label:'Consultas do Dia',fn:'mConsultasDia'},
+    {id:'config-agenda',icon:'⚙️',label:'Configurar Agenda',fn:'mConfigAgenda'},
+    {id:'bloquear',icon:'🚫',label:'Bloquear Data',fn:'mBloquear'},
+  ]});
+  if(CU.perfil==='admin') base.push({title:'Gestão',items:[
+    {id:'usuarios',icon:'👥',label:'Usuários',fn:'aUsuarios'},
+    {id:'cad-user',icon:'➕',label:'Cadastrar Usuário',fn:'aCadUsuario'},
+    {id:'buscar-a',icon:'🔍',label:'Buscar Paciente',fn:'rBuscar'},
+    {id:'agenda-a',icon:'📅',label:'Agendar Consulta',fn:'pAgendaRec'},
+  ]});
+  base.push({title:'Conta',items:[{id:'senha',icon:'🔑',label:'Alterar Senha',fn:'alterarSenha'}]});
+  return base;
+}
+
+function setActiveNav(id){ document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active')); const el=$('nav-'+id); if(el) el.classList.add('active'); }
+function setContent(html){ $('main-content').innerHTML=html; }
+
+// ===== HOME =====
+async function renderHome(){
+  setActiveNav('home');
+  setContent('<div class="loading">Carregando...</div>');
+  const h=hoje();
+  let stats='', quick='';
+
+  if(CU.perfil==='paciente'){
+    const consultas = await api(`consultas.php?action=paciente&id=${CU.id}`);
+    const agendadas = consultas.filter(c=>c.status==='Agendado');
+    stats=`<div class="grid-3 mb-24">
+      <div class="stat-card"><div class="stat-icon blue">📅</div><div><div class="stat-value">${consultas.length}</div><div class="stat-label">Total de Consultas</div></div></div>
+      <div class="stat-card"><div class="stat-icon yellow">⏳</div><div><div class="stat-value">${agendadas.length}</div><div class="stat-label">Agendadas</div></div></div>
+      <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-value">${consultas.filter(c=>c.status==='Finalizado').length}</div><div class="stat-label">Finalizadas</div></div></div>
+    </div>`;
+    quick=agendadas.length?`<div class="card"><div class="card-header"><h3>Próximas Consultas</h3></div><div class="card-body">${agendadas.slice(0,3).map(c=>`<div class="consulta-item"><div class="consulta-hora">${c.hora}</div><div class="consulta-info"><h4>${c.medico_nome}</h4><p>${c.dia}/${parseInt(c.mes)+1}/${c.ano}</p></div>${statusBadge(c.status)}</div>`).join('')}</div></div>`:'';
+  }
+  if(CU.perfil==='medico'){
+    const consultas = await api(`consultas.php?action=medico_hoje&id=${CU.id}`);
+    stats=`<div class="grid-3 mb-24">
+      <div class="stat-card"><div class="stat-icon blue">📅</div><div><div class="stat-value">${consultas.length}</div><div class="stat-label">Consultas Hoje</div></div></div>
+      <div class="stat-card"><div class="stat-icon yellow">⏳</div><div><div class="stat-value">${consultas.filter(c=>c.status==='Agendado').length}</div><div class="stat-label">Aguardando</div></div></div>
+      <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-value">${consultas.filter(c=>c.status==='Finalizado').length}</div><div class="stat-label">Finalizadas Hoje</div></div></div>
+    </div>`;
+  }
+  if(CU.perfil==='admin'||CU.perfil==='recepcionista'){
+    const users = await api('usuarios.php?action=listar');
+    const consultas = await api(`consultas.php?action=medico_hoje&id=all`).catch(()=>[]);
+    stats=`<div class="grid-3 mb-24">
+      <div class="stat-card"><div class="stat-icon blue">👥</div><div><div class="stat-value">${users.filter(u=>u.perfil==='paciente').length}</div><div class="stat-label">Pacientes</div></div></div>
+      <div class="stat-card"><div class="stat-icon green">🩺</div><div><div class="stat-value">${users.filter(u=>u.perfil==='medico').length}</div><div class="stat-label">Médicos</div></div></div>
+      <div class="stat-card"><div class="stat-icon yellow">📊</div><div><div class="stat-value">${users.length}</div><div class="stat-label">Total Usuários</div></div></div>
+    </div>`;
+  }
+
+  setContent(`
+    <div class="page-header">
+      <h2>Bem-vindo, ${CU.nome.split(' ')[0]}! 👋</h2>
+      <p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+    </div>
+    ${stats}${quick}
+  `);
+}
+
+// ===== AGENDAMENTO =====
+function pAgenda(){ setActiveNav('agendar'); agState.pacienteId=CU.id; agState.pacienteNome=CU.nome; agState.pacienteCPF=CU.cpf||''; renderAgenda('Agendar Consulta','Selecione data, médico e horário.'); }
+
+function pAgendaRec(){ setActiveNav('agenda-r'); agState.pacienteId=null; renderBuscarPacienteAgendar(); }
+
+function renderBuscarPacienteAgendar(){
+  setContent(`
+    <div class="page-header"><h2>Agendar Consulta</h2><p>Busque o paciente pelo CPF.</p></div>
+    <div class="card"><div class="card-body">
+      <div class="form-group"><label>CPF do Paciente</label><input type="text" id="agr-cpf" placeholder="11 dígitos" maxlength="11"></div>
+      <button class="btn btn-primary" style="max-width:200px" onclick="buscarPacienteAgendar()">Buscar Paciente</button>
+    </div></div>
+    <div id="ag-result" class="mt-16"></div>
+  `);
+}
+
+async function buscarPacienteAgendar(){
+  const cpf=$('agr-cpf').value.trim();
+  if(!cpfValido(cpf)){ toast('CPF inválido.','error'); return; }
+  const r = await api(`usuarios.php?action=buscar_cpf&cpf=${cpf}`);
+  if(r.erro){ $('ag-result').innerHTML=`<div class="card"><div class="card-body"><p class="text-muted">Paciente não encontrado.</p></div></div>`; return; }
+  agState.pacienteId=r.id; agState.pacienteNome=r.nome; agState.pacienteCPF=r.cpf;
+  $('ag-result').innerHTML=`<div class="card"><div class="card-body">
+    <p>✅ Paciente: <strong>${r.nome}</strong> (CPF: ${r.cpf})</p>
+    <button class="btn btn-primary mt-16" style="max-width:240px" onclick="renderAgenda('Agendar para ${r.nome}','')">Continuar</button>
+  </div></div>`;
+}
+
+async function renderAgenda(title='Agendar Consulta',sub=''){
+  setContent(`
+    <div class="page-header"><h2>${title}</h2><p>${sub}</p></div>
+    <div class="grid-2" style="gap:20px">
+      <div class="card"><div class="card-header"><h3>📅 Mês e Dia</h3></div><div class="card-body">
+        <div class="cal-header">
+          <select id="sel-mes" onchange="agChangeMes()">
+            ${MESES.map((m,i)=>`<option value="${i}" ${i===agState.mes?'selected':''}>${m}</option>`).join('')}
+          </select>
+          <select id="sel-ano" onchange="agChangeMes()">
+            ${[new Date().getFullYear(),new Date().getFullYear()+1].map(y=>`<option value="${y}" ${y===agState.ano?'selected':''}>${y}</option>`).join('')}
+          </select>
+        </div>
+        <div class="days-grid">${DIAS_SEMANA.map(d=>`<div class="day-name">${d}</div>`).join('')}</div>
+        <div class="days-grid" id="days-grid"><div class="loading">Carregando...</div></div>
+      </div></div>
+      <div>
+        <div class="card mb-16" id="medicos-card" style="display:none"><div class="card-header"><h3>🩺 Médicos</h3></div><div class="card-body" id="medicos-list"></div></div>
+        <div class="card" id="horarios-card" style="display:none"><div class="card-header"><h3>⏰ Horários</h3></div><div class="card-body"><div class="horarios-grid" id="horarios-grid"></div></div></div>
+      </div>
+    </div>
+  `);
+  await renderDays();
+}
+
+async function agChangeMes(){
+  agState.mes=parseInt($('sel-mes').value);
+  agState.ano=parseInt($('sel-ano').value);
+  agState.dia=null; agState.medicoId=null;
+  $('medicos-card').style.display='none';
+  $('horarios-card').style.display='none';
+  await renderDays();
+}
+
+async function renderDays(){
+  const {mes,ano}=agState;
+  const diasDisp = await api(`medicos.php?action=dias_mes&mes=${mes}&ano=${ano}`);
+  const total=new Date(ano,mes+1,0).getDate();
+  const firstDay=new Date(ano,mes,1).getDay();
+  const h=hoje();
+  let html='';
+  for(let i=0;i<firstDay;i++) html+=`<div class="day-cell empty"></div>`;
+  for(let d=1;d<=total;d++){
+    const isPast=new Date(ano,mes,d)<new Date(h.ano,h.mes,h.dia);
+    const disponivel=!isPast&&diasDisp.includes(d);
+    const isToday=d===h.dia&&mes===h.mes&&ano===h.ano;
+    const selected=agState.dia===d;
+    let cls=disponivel?'available':'off';
+    if(selected) cls='selected';
+    if(isToday&&disponivel) cls+=' today';
+    if(isPast) cls='off';
+    html+=`<div class="day-cell ${cls}" ${disponivel?`onclick="agSelectDia(${d})"`:''} >${d}</div>`;
+  }
+  $('days-grid').innerHTML=html;
+}
+
+async function agSelectDia(d){
+  agState.dia=d; agState.medicoId=null;
+  await renderDays();
+  const {mes,ano}=agState;
+  const ds=new Date(ano,mes,d).getDay();
+  const dataKey=dataStr(d,mes,ano);
+  const medicos = await api(`medicos.php?action=disponiveis&data=${dataKey}&dia_semana=${ds}`);
+  const card=$('medicos-card');
+  card.style.display='block';
+  $('medicos-list').innerHTML=medicos.length?medicos.map(m=>`
+    <div class="consulta-item" style="cursor:pointer" onclick="agSelectMedico('${m.id}','${m.nome}','${m.especialidade||''}')">
+      <div style="font-size:32px">🩺</div>
+      <div class="consulta-info"><h4>${m.nome}</h4><p>${m.especialidade||''} · ${m.crm||''} · ${m.vagas} vaga(s)</p></div>
+      <button class="btn btn-secondary btn-sm">Selecionar</button>
+    </div>`).join(''):'<p class="text-muted">Nenhum médico disponível neste dia.</p>';
+  $('horarios-card').style.display='none';
+}
+
+async function agSelectMedico(mId,mNome,esp){
+  agState.medicoId=mId; agState.medicoNome=mNome; agState.especialidade=esp;
+  const {dia,mes,ano}=agState;
+  const dataKey=dataStr(dia,mes,ano);
+  const ocupados = await api(`consultas.php?action=horarios&medico_id=${mId}&data=${dataKey}`);
+  $('horarios-card').style.display='block';
+  $('horarios-grid').innerHTML=HORARIOS.map(h=>{
+    const ocp=ocupados.includes(h);
+    return `<div class="horario-slot ${ocp?'ocupado':'livre'}" ${!ocp?`onclick="agConfirmar('${h}')"`:''}><div class="hora">${h}</div><div class="turno">${ocp?'Ocupado':TURNO(h)}</div></div>`;
+  }).join('');
+}
+
+function agConfirmar(hora){
+  if(!agState.pacienteId){ toast('Selecione o paciente primeiro.','error'); return; }
+  const {dia,mes,ano}=agState;
+  openModal('Confirmar Agendamento',`
+    <div style="text-align:center;padding:16px 0">
+      <div style="font-size:48px;margin-bottom:16px">📅</div>
+      <p style="font-size:16px;font-weight:600;color:var(--navy)">${agState.pacienteNome}</p>
+      <p class="text-muted mt-8">com <strong>${agState.medicoNome}</strong></p>
+      <p class="text-muted">${dia}/${mes+1}/${ano} às <strong>${hora}</strong></p>
+    </div>`,`
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" onclick="agSalvar('${hora}')">✅ Confirmar</button>`
+  );
+}
+
+async function agSalvar(hora){
+  const {dia,mes,ano,medicoId,medicoNome,especialidade,pacienteId,pacienteNome,pacienteCPF}=agState;
+  const r = await api('consultas.php?action=agendar','POST',{
+    paciente_id:pacienteId, paciente_nome:pacienteNome, paciente_cpf:pacienteCPF,
+    medico_id:medicoId, medico_nome:medicoNome, especialidade,
+    dia, mes, ano, hora
+  });
+  closeModal();
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Consulta agendada com sucesso!','success');
+  agState.dia=null; agState.medicoId=null;
+  await renderDays();
+  $('medicos-card').style.display='none';
+  $('horarios-card').style.display='none';
+}
+
+// ===== HISTÓRICO PACIENTE =====
+async function pHistorico(){
+  setActiveNav('historico');
+  setContent('<div class="loading">Carregando...</div>');
+  const consultas = await api(`consultas.php?action=paciente&id=${CU.id}`);
+  setContent(`
+    <div class="page-header"><h2>Meu Histórico</h2><p>${consultas.length} consulta(s) registrada(s).</p></div>
+    ${consultas.length===0?`<div class="card"><div class="card-body empty-state"><div class="icon">📋</div><h3>Nenhuma consulta</h3><p>Você ainda não possui consultas registradas.</p></div></div>`:`
+    <div class="card"><table>
+      <thead><tr><th>Data</th><th>Hora</th><th>Médico</th><th>Especialidade</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody>${consultas.map(c=>`
+        <tr>
+          <td>${c.dia}/${parseInt(c.mes)+1}/${c.ano}</td>
+          <td>${c.hora}</td>
+          <td>${c.medico_nome}</td>
+          <td>${c.especialidade||'—'}</td>
+          <td>${statusBadge(c.status)}</td>
+          <td>
+            ${c.status==='Agendado'?`<button class="btn btn-danger btn-sm" onclick="cancelarConsulta('${c.id}','pHistorico')">Cancelar</button>`:''}
+            ${c.status==='Finalizado'?`<button class="btn btn-secondary btn-sm" onclick="verProntuario('${c.id}')">Ver</button>`:''}
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`}
+  `);
+}
+
+async function cancelarConsulta(id,callback='rBuscar'){
+  openModal('Cancelar Consulta','<p>Tem certeza que deseja cancelar esta consulta?</p>',`
+    <button class="btn btn-secondary" onclick="closeModal()">Não</button>
+    <button class="btn btn-danger" onclick="executarCancelamento('${id}','${callback}')">Sim, Cancelar</button>`
+  );
+}
+
+async function executarCancelamento(id,callback){
+  const r = await api('consultas.php?action=cancelar','POST',{id});
+  closeModal();
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Consulta cancelada.','info');
+  if(callback==='pHistorico') pHistorico();
+  else rBuscar();
+}
+
+async function verProntuario(id){
+  const c = await api(`consultas.php?action=buscar&id=${id}`);
+  const docs = await api(`documentos.php?action=listar&consulta_id=${id}`);
+  openModal('Detalhes da Consulta',`
+    <p><strong>Médico:</strong> ${c.medico_nome}</p>
+    <p class="mt-8"><strong>Data:</strong> ${c.dia}/${parseInt(c.mes)+1}/${c.ano} às ${c.hora}</p>
+    <p class="mt-8"><strong>Status:</strong> ${statusBadge(c.status)}</p>
+    ${c.observacoes?`<div class="mt-16"><strong>Observações:</strong><div class="obs-box">${c.observacoes}</div></div>`:''}
+    ${docs.length?`<div class="mt-16"><strong>Documentos:</strong>${docs.map(d=>`<a class="doc-link" href="${d.dados}" download="${d.nome}" target="_blank">📎 ${d.nome}</a>`).join('')}</div>`:''}
+  `);
+}
+
+// ===== MÉDICO =====
+async function mConsultasDia(){
+  setActiveNav('consultas-dia');
+  setContent('<div class="loading">Carregando...</div>');
+  const h=hoje();
+  const consultas = await api(`consultas.php?action=medico_hoje&id=${CU.id}`);
+  setContent(`
+    <div class="page-header"><h2>Consultas de Hoje</h2><p>${h.dia}/${h.mes+1}/${h.ano} · ${consultas.length} consulta(s)</p></div>
+    ${consultas.length===0?`<div class="card"><div class="card-body empty-state"><div class="icon">🗓️</div><h3>Nenhuma consulta hoje</h3></div></div>`
+    :consultas.map(c=>`
+      <div class="consulta-item">
+        <div class="consulta-hora">${c.hora}</div>
+        <div class="consulta-info"><h4>${c.paciente_nome}</h4><p>CPF: ${c.paciente_cpf||'—'}</p></div>
+        ${statusBadge(c.status)}
+        <div class="consulta-actions">
+          ${c.status==='Agendado'?`<button class="btn btn-success btn-sm" onclick="mIniciar('${c.id}')">▶ Iniciar</button><button class="btn btn-warning btn-sm" onclick="mAusente('${c.id}')">😶 Ausente</button>`:''}
+          ${c.status==='Em Atendimento'?`<button class="btn btn-primary btn-sm" onclick="mAtender('${c.id}')">📝 Atender</button>`:''}
+          ${c.status==='Finalizado'?`<button class="btn btn-secondary btn-sm" onclick="verProntuario('${c.id}')">👁 Ver</button>`:''}
+        </div>
+      </div>`).join('')}
+  `);
+}
+
+async function mIniciar(id){
+  const r = await api('consultas.php?action=iniciar','POST',{id});
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Atendimento iniciado.','success');
+  mConsultasDia();
+}
+
+function mAusente(id){
+  openModal('Marcar Ausência','<p>O paciente não compareceu?</p>',`
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-warning" onclick="confirmarAusente('${id}')">Confirmar</button>`
+  );
+}
+
+async function confirmarAusente(id){
+  const r = await api('consultas.php?action=ausente','POST',{id});
+  closeModal();
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Paciente marcado como ausente.','warning');
+  mConsultasDia();
+}
+
+async function mAtender(id){
+  const c = await api(`consultas.php?action=buscar&id=${id}`);
+  const docs = await api(`documentos.php?action=listar&consulta_id=${id}`);
+  openModal(`Atendimento — ${c.paciente_nome}`,`
+    <div class="form-group"><label>Observações Clínicas</label><textarea id="obs-text" placeholder="Registre as observações...">${c.observacoes||''}</textarea></div>
+    <div class="form-group"><label>Anexar Documento</label><input type="file" id="doc-file" accept=".pdf,.jpg,.png,.doc,.docx"></div>
+    ${docs.length?`<div class="form-group"><label>Documentos Anexados</label>${docs.map(d=>`<a class="doc-link" href="${d.dados}" download="${d.nome}">📎 ${d.nome}</a>`).join('')}</div>`:''}
+  `,`
+    <button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+    <button class="btn btn-warning" onclick="mSalvarObs('${id}')">💾 Salvar</button>
+    <button class="btn btn-success" onclick="mFinalizar('${id}')">✅ Finalizar</button>`
+  );
+}
+
+async function mSalvarObs(id){
+  const obs=$('obs-text').value;
+  const file=$('doc-file').files[0];
+  await api('consultas.php?action=observacoes','POST',{id,observacoes:obs});
+  if(file){
+    const reader=new FileReader();
+    reader.onload=async e=>{
+      await api('documentos.php?action=anexar','POST',{consulta_id:id,nome:file.name,dados:e.target.result});
+      toast('Salvo com sucesso!','success');
+      closeModal(); mConsultasDia();
+    };
+    reader.readAsDataURL(file);
+  } else {
+    toast('Observações salvas.','success');
+    closeModal(); mConsultasDia();
+  }
+}
+
+async function mFinalizar(id){
+  const obs=$('obs-text').value;
+  const file=$('doc-file').files[0];
+  await api('consultas.php?action=observacoes','POST',{id,observacoes:obs});
+  if(file){
+    const reader=new FileReader();
+    reader.onload=async e=>{
+      await api('documentos.php?action=anexar','POST',{consulta_id:id,nome:file.name,dados:e.target.result});
+      const r=await api('consultas.php?action=finalizar','POST',{id,observacoes:obs});
+      if(r.erro){ toast(r.erro,'error'); return; }
+      toast('Consulta finalizada!','success');
+      closeModal(); mConsultasDia();
+    };
+    reader.readAsDataURL(file);
+  } else {
+    const r=await api('consultas.php?action=finalizar','POST',{id,observacoes:obs});
+    if(r.erro){ toast(r.erro,'error'); return; }
+    toast('Consulta finalizada!','success');
+    closeModal(); mConsultasDia();
+  }
+}
+
+async function mConfigAgenda(){
+  setActiveNav('config-agenda');
+  const nomes=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const diasAtivos=CU.agenda||[];
+  setContent(`
+    <div class="page-header"><h2>Configurar Agenda</h2><p>Selecione os dias em que você atende.</p></div>
+    <div class="card" style="max-width:500px"><div class="card-body">
+      <div class="form-group"><label>Dias de Atendimento</label>
+        <div class="week-days">${nomes.map((n,i)=>`<button class="weekday-btn ${diasAtivos.includes(i)?'active':''}" onclick="this.classList.toggle('active')" data-day="${i}">${n}</button>`).join('')}</div>
+      </div>
+      <button class="btn btn-primary mt-16" style="max-width:200px" onclick="salvarAgenda()">💾 Salvar</button>
+    </div></div>
+  `);
+}
+
+async function salvarAgenda(){
+  const agenda=[...document.querySelectorAll('.weekday-btn.active')].map(b=>parseInt(b.dataset.day));
+  const r = await api('usuarios.php?action=agenda','POST',{id:CU.id,agenda});
+  if(r.erro){ toast(r.erro,'error'); return; }
+  CU.agenda=agenda;
+  toast('Agenda atualizada!','success');
+}
+
+function mBloquear(){
+  setActiveNav('bloquear');
+  const h=hoje();
+  setContent(`
+    <div class="page-header"><h2>Bloquear Data</h2><p>Bloqueie uma data e cancele as consultas do dia.</p></div>
+    <div class="card" style="max-width:400px"><div class="card-body">
+      <div class="form-group"><label>Data</label><input type="date" id="block-date" min="${dataStr(h.dia,h.mes,h.ano)}"></div>
+      <button class="btn btn-danger" style="max-width:220px" onclick="confirmarBloqueio()">🚫 Bloquear Data</button>
+    </div></div>
+  `);
+}
+
+async function confirmarBloqueio(){
+  const val=$('block-date').value;
+  if(!val){ toast('Selecione uma data.','error'); return; }
+  const [ano,mes,dia]=val.split('-').map(Number);
+  openModal('Confirmar Bloqueio',`
+    <p>Bloquear <strong>${dia}/${mes}/${ano}</strong>?</p>
+    <p class="mt-8 text-muted">⚠️ Todas as consultas agendadas neste dia serão canceladas.</p>`,`
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-danger" onclick="executarBloqueio('${val}')">🚫 Confirmar</button>`
+  );
+}
+
+async function executarBloqueio(dataKey){
+  const r = await api('usuarios.php?action=bloquear_data','POST',{id:CU.id,data:dataKey});
+  closeModal();
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast(r.mensagem,'warning');
+  if(!CU.excecoes) CU.excecoes=[];
+  CU.excecoes.push(dataKey);
+  mBloquear();
+}
+
+// ===== RECEPCIONISTA =====
+function rCadPaciente(){
+  setActiveNav('cad-pac');
+  setContent(`
+    <div class="page-header"><h2>Cadastrar Paciente</h2></div>
+    <div class="card" style="max-width:500px"><div class="card-body">
+      <div class="form-group"><label>Nome Completo</label><input type="text" id="rp-nome"></div>
+      <div class="form-group"><label>CPF (11 dígitos)</label><input type="text" id="rp-cpf" maxlength="11"></div>
+      <div class="form-group"><label>Usuário</label><input type="text" id="rp-user"></div>
+      <div class="form-group"><label>Senha Padrão</label><input type="text" value="Vindex@123" readonly style="background:var(--gray)"></div>
+      <button class="btn btn-primary mt-8" onclick="rSalvarPaciente()">Cadastrar</button>
+    </div></div>
+  `);
+}
+
+async function rSalvarPaciente(){
+  const nome=$('rp-nome').value.trim();
+  const cpf=$('rp-cpf').value.trim();
+  const username=$('rp-user').value.trim();
+  if(!nome||!cpf||!username){ toast('Preencha todos os campos.','error'); return; }
+  if(!cpfValido(cpf)){ toast('CPF inválido.','error'); return; }
+  const r = await api('usuarios.php?action=cadastrar_paciente','POST',{nome,cpf,username});
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Paciente cadastrado!','success');
+  rCadPaciente();
+}
+
+function rBuscar(){
+  setActiveNav('buscar');
+  setContent(`
+    <div class="page-header"><h2>Buscar Paciente</h2></div>
+    <div class="card"><div class="card-body">
+      <div class="flex gap-8">
+        <div class="form-group" style="flex:1;margin:0"><input type="text" id="busca-cpf" placeholder="CPF do paciente" maxlength="11"></div>
+        <button class="btn btn-primary" style="width:auto" onclick="executarBusca()">Buscar</button>
+      </div>
+    </div></div>
+    <div id="busca-result" class="mt-16"></div>
+  `);
+}
+
+async function executarBusca(){
+  const cpf=$('busca-cpf').value.trim();
+  if(!cpfValido(cpf)){ toast('CPF inválido.','error'); return; }
+  const pac = await api(`usuarios.php?action=buscar_cpf&cpf=${cpf}`);
+  const div=$('busca-result');
+  if(pac.erro){ div.innerHTML=`<div class="card"><div class="card-body"><p class="text-muted">Paciente não encontrado.</p></div></div>`; return; }
+  const consultas = await api(`consultas.php?action=historico_cpf&cpf=${cpf}`);
+  const isRec=CU.perfil==='recepcionista';
+  div.innerHTML=`
+    <div class="card mb-16"><div class="card-header"><h3>👤 ${pac.nome}</h3></div><div class="card-body">
+      <p><strong>CPF:</strong> ${pac.cpf}</p>
+      <p class="mt-8"><strong>Usuário:</strong> ${pac.username}</p>
+    </div></div>
+    <div class="card"><div class="card-header"><h3>Histórico</h3></div>
+    ${consultas.length===0?'<div class="card-body"><p class="text-muted">Nenhuma consulta.</p></div>':
+    `<table><thead><tr><th>Data</th><th>Hora</th><th>Médico</th><th>Status</th><th>Ações</th></tr></thead>
+    <tbody>${consultas.map(c=>`<tr>
+      <td>${c.dia}/${parseInt(c.mes)+1}/${c.ano}</td>
+      <td>${c.hora}</td><td>${c.medico_nome}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td>
+        ${c.status==='Agendado'?`<button class="btn btn-danger btn-sm" onclick="cancelarConsulta('${c.id}','rBuscar')">Cancelar</button>`:''}
+        ${!isRec&&c.status==='Finalizado'?`<button class="btn btn-secondary btn-sm" onclick="verProntuario('${c.id}')">Ver</button>`:''}
+      </td></tr>`).join('')}
+    </tbody></table>`}
+    </div>`;
+}
+
+// ===== ADMIN =====
+async function aUsuarios(){
+  setActiveNav('usuarios');
+  setContent('<div class="loading">Carregando...</div>');
+  const users = await api('usuarios.php?action=listar');
+  setContent(`
+    <div class="page-header"><h2>Usuários</h2><p>${users.length} usuário(s)</p></div>
+    <div class="card"><table>
+      <thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>CPF/CRM</th><th>Ações</th></tr></thead>
+      <tbody>${users.map(u=>`<tr>
+        <td><strong>${u.nome}</strong></td>
+        <td>${u.username}</td>
+        <td>${roleBadge(u.perfil)}</td>
+        <td>${u.cpf||u.crm||'—'}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick='aEditar(${JSON.stringify(u)})'>✏️</button>
+          <button class="btn btn-warning btn-sm" onclick="aResetSenha('${u.id}','${u.nome}')">🔑</button>
+          ${u.id!==CU.id?`<button class="btn btn-danger btn-sm" onclick="aExcluir('${u.id}','${u.nome}')">🗑</button>`:''}
+        </td></tr>`).join('')}
+      </tbody>
+    </table></div>
+  `);
+}
+
+function aEditar(u){
+  openModal(`Editar — ${u.nome}`,`
+    <div class="form-group"><label>Nome</label><input type="text" id="ed-nome" value="${u.nome}"></div>
+    <div class="form-group"><label>Usuário</label><input type="text" id="ed-user" value="${u.username}"></div>
+    ${u.perfil==='medico'?`
+      <div class="form-group"><label>CRM</label><input type="text" id="ed-crm" value="${u.crm||''}"></div>
+      <div class="form-group"><label>Especialidade</label><input type="text" id="ed-esp" value="${u.especialidade||''}"></div>`:''}
+    ${u.perfil==='paciente'?`<div class="form-group"><label>CPF</label><input type="text" id="ed-cpf" value="${u.cpf||''}" maxlength="11"></div>`:''}
+  `,`
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" onclick="aSalvarEdicao('${u.id}','${u.perfil}')">💾 Salvar</button>`
+  );
+}
+
+async function aSalvarEdicao(id,perfil){
+  const dados={id, nome:$('ed-nome').value.trim(), username:$('ed-user').value.trim()};
+  if(perfil==='medico'){ dados.crm=$('ed-crm').value.trim(); dados.especialidade=$('ed-esp').value.trim(); }
+  if(perfil==='paciente'){ dados.cpf=$('ed-cpf').value.trim(); }
+  const r = await api('usuarios.php?action=editar','POST',dados);
+  closeModal();
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Dados atualizados!','success');
+  aUsuarios();
+}
+
+function aResetSenha(id,nome){
+  openModal('Resetar Senha',`<p>Resetar senha de <strong>${nome}</strong> para <strong>Vindex@123</strong>?</p>`,`
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-warning" onclick="executarReset('${id}')">🔑 Resetar</button>`
+  );
+}
+
+async function executarReset(id){
+  const r = await api('usuarios.php?action=resetar_senha','POST',{id});
+  closeModal();
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Senha resetada para Vindex@123','success');
+}
+
+function aExcluir(id,nome){
+  openModal('Excluir Usuário',`<p>Excluir <strong>${nome}</strong>?</p>`,`
+    <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-danger" onclick="executarExclusao('${id}')">🗑 Excluir</button>`
+  );
+}
+
+async function executarExclusao(id){
+  const r = await api('usuarios.php?action=excluir','POST',{id});
+  closeModal();
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Usuário excluído.','info');
+  aUsuarios();
+}
+
+function aCadUsuario(){
+  setActiveNav('cad-user');
+  setContent(`
+    <div class="page-header"><h2>Cadastrar Usuário</h2></div>
+    <div class="card" style="max-width:500px"><div class="card-body">
+      <div class="form-group"><label>Perfil</label>
+        <select id="nc-perfil" onchange="toggleCamposExtra()">
+          <option value="medico">Médico</option>
+          <option value="recepcionista">Recepcionista</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Nome</label><input type="text" id="nc-nome"></div>
+      <div class="form-group"><label>Usuário</label><input type="text" id="nc-user"></div>
+      <div id="extra-medico">
+        <div class="form-group"><label>CRM</label><input type="text" id="nc-crm"></div>
+        <div class="form-group"><label>Especialidade</label><input type="text" id="nc-esp"></div>
+      </div>
+      <button class="btn btn-primary mt-8" onclick="aSalvarNovoUser()">Cadastrar</button>
+    </div></div>
+  `);
+}
+
+function toggleCamposExtra(){
+  $('extra-medico').style.display=$('nc-perfil').value==='medico'?'block':'none';
+}
+
+async function aSalvarNovoUser(){
+  const perfil=$('nc-perfil').value;
+  const nome=$('nc-nome').value.trim();
+  const username=$('nc-user').value.trim();
+  if(!nome||!username){ toast('Preencha nome e usuário.','error'); return; }
+  const dados={perfil,nome,username};
+  if(perfil==='medico'){ dados.crm=$('nc-crm').value.trim(); dados.especialidade=$('nc-esp').value.trim(); }
+  const r = await api('usuarios.php?action=cadastrar','POST',dados);
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast(`${nome} cadastrado! Senha padrão: Vindex@123`,'success');
+  aCadUsuario();
+}
+
+// ===== ALTERAR SENHA =====
+function alterarSenha(){
+  setActiveNav('senha');
+  setContent(`
+    <div class="page-header"><h2>Alterar Senha</h2></div>
+    <div class="card" style="max-width:420px"><div class="card-body">
+      <div class="form-group"><label>Senha Atual</label>
+        <div class="input-wrap"><input type="password" id="s-atual"><span class="toggle-senha" onclick="togglePass('s-atual',this)">👁️</span></div>
+      </div>
+      <div class="form-group"><label>Nova Senha</label>
+        <div class="input-wrap"><input type="password" id="s-nova"><span class="toggle-senha" onclick="togglePass('s-nova',this)">👁️</span></div>
+      </div>
+      <div class="form-group"><label>Confirmar Nova Senha</label>
+        <div class="input-wrap"><input type="password" id="s-conf"><span class="toggle-senha" onclick="togglePass('s-conf',this)">👁️</span></div>
+      </div>
+      <button class="btn btn-primary mt-8" onclick="salvarSenha()">🔑 Salvar</button>
+    </div></div>
+  `);
+}
+
+async function salvarSenha(){
+  const atual=$('s-atual').value;
+  const nova=$('s-nova').value;
+  const conf=$('s-conf').value;
+  if(!atual||!nova||!conf){ toast('Preencha todos os campos.','error'); return; }
+  if(nova!==conf){ toast('As senhas não coincidem.','error'); return; }
+  const r = await api('auth.php?action=alterar_senha','POST',{id:CU.id,senha_atual:atual,nova_senha:nova});
+  if(r.erro){ toast(r.erro,'error'); return; }
+  toast('Senha alterada com sucesso!','success');
+  $('s-atual').value=$('s-nova').value=$('s-conf').value='';
+}
+</script>
+</body>
+</html>
+Concluído
+O arquivo está pronto. Em vez de copiar pelo terminal que pode ter problemas de
